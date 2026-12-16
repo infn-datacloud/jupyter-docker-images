@@ -42,7 +42,7 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get update && \
 # Update conda and python version
 RUN conda update -n base -c conda-forge conda && \
     conda update -n base python && \
-    conda install -n base -c conda-forge htcondor
+    conda install -n base -c conda-forge htcondor pi-coding-agent
     
 # Install snakemake Python modules
 RUN python3 -m pip install --no-cache-dir \
