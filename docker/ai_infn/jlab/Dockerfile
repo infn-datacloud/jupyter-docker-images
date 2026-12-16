@@ -42,7 +42,10 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get update && \
 # Update conda and python version
 RUN conda update -n base -c conda-forge conda && \
     conda update -n base python && \
-    conda install -n base -c conda-forge htcondor pi-coding-agent
+    conda install -n base -c conda-forge \
+        htcondor \
+        pi-coding-agent \
+        rclone
     
 # Install snakemake Python modules
 RUN python3 -m pip install --no-cache-dir \
@@ -61,8 +64,8 @@ ADD https://pandora.infn.it/public/3423df/dl/juicefs /usr/bin/juicefs
 RUN chmod a+rx /usr/bin/juicefs 
 
 # Install sts-wire
-ADD https://repo.cloud.cnaf.infn.it/repository/sts-wire/sts-wire-linux/2.1.5/sts-wire-linux-2.1.5 /usr/local/bin/sts-wire
-RUN chmod a+rx /usr/local/bin/sts-wire
+# ADD https://repo.cloud.cnaf.infn.it/repository/sts-wire/sts-wire-linux/2.1.5/sts-wire-linux-2.1.5 /usr/local/bin/sts-wire
+# RUN chmod a+rx /usr/local/bin/sts-wire
 
 # Install proot and a wrapper to execute apptainer sandboxes 
 ADD https://proot.gitlab.io/proot/bin/proot /usr/local/bin/proot
