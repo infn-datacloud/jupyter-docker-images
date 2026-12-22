@@ -1,5 +1,5 @@
-# Image name: harbor.cloud.infn.it/datacloud-jupyter/jlab-ai-infn:2.3.0-ai1.5
-ARG BASE_IMAGE="harbor.cloud.infn.it/datacloud-jupyter/jlab-base:2.3.0"
+# Image name: harbor.cloud.infn.it/datacloud-jupyter/jlab-ai-infn:2.3.1-ai1.5
+ARG BASE_IMAGE="harbor.cloud.infn.it/datacloud-jupyter/jlab-base:2.3.1"
 FROM ${BASE_IMAGE}
 
 # Apptainer: the PPA exists only for Ubuntu; on Debian 13 we use the official

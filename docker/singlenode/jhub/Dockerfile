@@ -1,17 +1,7 @@
-# Image name: harbor.cloud.infn.it/datacloud-jupyter/jhub-singlenode:2.3.0
+# Image name: harbor.cloud.infn.it/datacloud-jupyter/jhub-singlenode:2.3.1
 
-# =============================================================================
-# snj-jhub  —  JupyterHub image (Debian 13 base)
-#
-# jupyterhub/jupyterhub:5.x is already Debian-based. We keep it as the base:
-# it is where the Hub lives (orchestration, DockerSpawner, OAuth IAM).
-# The single-user images (jlab-base / jlab-standalone) are separate.
-#
-# Changes with respect to the original:
-#   - no "collaborative" blocks and no NOTEBOOK branch (only /lab)
-#   - jupyterhub_config.py with *_FILE helpers for Docker secrets
-# =============================================================================
-ARG BASE_IMAGE="jupyterhub/jupyterhub:5.4.5"
+# JupyterHub with DockerSpawner and OAuth (IAM); Ubuntu 24.04 from the base image.
+ARG BASE_IMAGE="jupyterhub/jupyterhub:5.6.0"
 FROM ${BASE_IMAGE}
 
 LABEL org.opencontainers.image.title="jhub-singlenode" \
@@ -23,13 +13,16 @@ ENV DEBIAN_FRONTEND=noninteractive \
     LC_ALL=C.UTF-8 \
     SHELL=/bin/bash 
 
+# The Hub uses the external configurable-http-proxy container: no Node.js here.
 RUN DEBIAN_FRONTEND=noninteractive apt-get update && \
     DEBIAN_FRONTEND=noninteractive apt-get full-upgrade -y && \
+    DEBIAN_FRONTEND=noninteractive apt-get purge -y nodejs npm && \
     DEBIAN_FRONTEND=noninteractive apt autoremove -y && \
-    rm -rf /var/lib/apt/lists/*
+    rm -rf /var/lib/apt/lists/* /usr/local/lib/node_modules /usr/local/lib/package*.json \
+           /usr/local/bin/configurable-http-proxy
 
 # --- Python packages -----------------------------------------------
-RUN python3 -m pip install --no-cache-dir \
+RUN python3 -m pip install --no-cache-dir --upgrade \
         "dockerspawner==13.*" \
         "oauthenticator>=17.1.0,<18" \
         "jupyterhub-idle-culler==1.*" \

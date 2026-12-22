@@ -43,7 +43,7 @@ pipeline {
         REPO_NAME =                  'datacloud-jupyter'
 
         // General section
-        TAG_NAME =                   '2.3.0'
+        TAG_NAME =                   '2.3.1'
 
         // Singlenode section
         JHUB_IMAGE_NAME =            'jhub-singlenode'

@@ -1,0 +1,76 @@
+name: Build images
+
+on:
+  push:
+    paths-ignore:
+      - "**.md"
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-images-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY: harbor.cloud.infn.it
+  REPO: datacloud-jupyter
+  # Keep in step with TAG_NAME in the Jenkinsfile.
+  TAG: "2.3.1"
+  AI_INFN_TAG: ai1.5
+  # Push from the default branch, the weekly run and manual runs; other branches only build.
+  PUSH: ${{ github.event_name != 'push' || github.ref_name == github.event.repository.default_branch }}
+
+jobs:
+  jhub:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Log in to Harbor
+        if: env.PUSH == 'true'
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ secrets.HARBOR_USERNAME }}
+          password: ${{ secrets.HARBOR_PASSWORD }}
+
+      - name: Build jhub-singlenode
+        run: docker build --pull -t "$REGISTRY/$REPO/jhub-singlenode:$TAG" docker/singlenode/jhub
+
+      - name: Push jhub-singlenode
+        if: env.PUSH == 'true'
+        run: docker push "$REGISTRY/$REPO/jhub-singlenode:$TAG"
+
+  jlab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Log in to Harbor
+        if: env.PUSH == 'true'
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ secrets.HARBOR_USERNAME }}
+          password: ${{ secrets.HARBOR_PASSWORD }}
+
+      - name: Build jlab-base
+        run: docker build --pull -t "$REGISTRY/$REPO/jlab-base:$TAG" docker/singlenode/jlab-base
+
+      - name: Push jlab-base
+        if: env.PUSH == 'true'
+        run: docker push "$REGISTRY/$REPO/jlab-base:$TAG"
+
+      # No --pull: the base is the jlab-base image just built.
+      - name: Build jlab-ai-infn
+        run: |
+          docker build --build-arg BASE_IMAGE="$REGISTRY/$REPO/jlab-base:$TAG" \
+            -t "$REGISTRY/$REPO/jlab-ai-infn:$TAG-$AI_INFN_TAG" docker/ai_infn/jlab
+
+      - name: Push jlab-ai-infn
+        if: env.PUSH == 'true'
+        run: docker push "$REGISTRY/$REPO/jlab-ai-infn:$TAG-$AI_INFN_TAG"

@@ -6,7 +6,7 @@ on:
       - master
 
 env:
-  BASE_IMAGE: harbor.cloud.infn.it/datacloud-jupyter/jlab-base:2.3.0
+  BASE_IMAGE: harbor.cloud.infn.it/datacloud-jupyter/jlab-base:2.3.1
 
 jobs:
   build-and-push:

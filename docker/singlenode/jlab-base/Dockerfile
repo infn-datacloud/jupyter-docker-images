@@ -5,10 +5,7 @@
 # which NO Debian 13 tag exists. Strategy: debian:trixie-slim + micromamba to
 # rebuild the conda environment (jupyterlab, ipykernel, extensions).
 #
-# Includes:
-#   - jupyter-server-proxy (+ JupyterLab extension) → tile in the launcher
-#   - config /etc/jupyter/jupyter_server_config.py with the "Grafana" tile
-#     (Option B: external link to https://<DNS>:3000 — robust for a shared service)
+# Launcher tiles: guides.cloud.infn.it and Grafana (/grafana).
 # =============================================================================
 ARG BASE_IMAGE="debian:trixie-slim"
 FROM ${BASE_IMAGE}
@@ -78,18 +75,20 @@ RUN curl -Ls https://micro.mamba.pm/api/micromamba/linux-64/latest \
       | tar -xvj -C /usr/local/bin --strip-components=1 bin/micromamba \
     && chmod +x /usr/local/bin/micromamba
 
+# Minimum versions: CVE fixes (Trivy, 2026-12-22).
 RUN micromamba install -y -p /opt/conda -c conda-forge \
       boto3=1.35.99 \
       python=3.14 \
-      jupyterlab=4.6.0 \
-      jupyterhub-singleuser=5.5.0 \
+      "jupyterlab>=4.6.4,<4.7" \
+      jupyterhub-singleuser=5.6.0 \
       ipykernel=7.3.0 \
       ipywidgets=8.1.8 \
-      nbconvert=7.17.1 \
+      "nbconvert>=7.17.2,<7.18" \
       nbformat=5.10.4 \
       nbclient=0.11.0 \
-      notebook=7.6.0 \
-    && micromamba clean -a -y    
+      "notebook>=7.6.3,<7.7" \
+    && micromamba clean -a -y \
+    && rm -rf /opt/conda/pkgs
 
 # --- Estensioni JupyterLab / server-proxy -------------------------------------
 RUN python3 -m pip install --no-cache-dir \
