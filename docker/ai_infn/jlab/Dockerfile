@@ -41,9 +41,10 @@ RUN python3 -m pip install --no-cache-dir \
       git+https://github.com/landerlini/snakemake-storage-helper \
       "snakemake>=9.11"
 
-# Install customized JuiceFS client
-ADD https://pandora.infn.it/public/3423df/dl/juicefs /usr/bin/juicefs
-RUN chmod a+rx /usr/bin/juicefs
+# Install customized JuiceFS client (release asset of this repository)
+ADD https://github.com/infn-datacloud/jupyter-docker-images/releases/download/juicefs-aiinfn-20240618/juicefs /usr/bin/juicefs
+RUN echo "af296bcfa6755fe54a232b04df1f2c8d6290402260a0a144637e6d02c95de8c8  /usr/bin/juicefs" | sha256sum -c - && \
+    chmod a+rx /usr/bin/juicefs
 
 # sts-wire: replaced by rclone (jlab-base).
 # ADD https://repo.cloud.cnaf.infn.it/repository/sts-wire/sts-wire-linux/2.1.5/sts-wire-linux-2.1.5 /usr/local/bin/sts-wire

@@ -54,8 +54,8 @@ pipeline {
         SN_JLAB_STANDALONE_PATH =    'docker/singlenode/jlab-standalone'
 
         // AI_INFN section
-        AI_INFN_REPO_NAME =          'unpacked'
-        // TODO: quando arrivano i permessi di push su 'unpacked', usare
+        AI_INFN_REPO_NAME =          'unpacked-ai-infn'
+        // TODO: quando arrivano i permessi di push su 'unpacked-ai-infn', usare
         // AI_INFN_REPO_NAME al posto di REPO_NAME qui sotto.
         AI_INFN_PUSH_REPO =          "${REPO_NAME}"
         AI_INFN_TAG_NAME =           'ai1.5'
