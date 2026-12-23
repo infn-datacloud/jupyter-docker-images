@@ -45,9 +45,9 @@ RUN python3 -m pip install --no-cache-dir \
 ADD https://pandora.infn.it/public/3423df/dl/juicefs /usr/bin/juicefs
 RUN chmod a+rx /usr/bin/juicefs
 
-# Install sts-wire
-ADD https://repo.cloud.cnaf.infn.it/repository/sts-wire/sts-wire-linux/2.1.5/sts-wire-linux-2.1.5 /usr/local/bin/sts-wire
-RUN chmod +x /usr/local/bin/sts-wire
+# sts-wire: replaced by rclone (jlab-base).
+# ADD https://repo.cloud.cnaf.infn.it/repository/sts-wire/sts-wire-linux/2.1.5/sts-wire-linux-2.1.5 /usr/local/bin/sts-wire
+# RUN chmod +x /usr/local/bin/sts-wire
 
 # Changes the home directory of the user to private
 RUN sed -i 's/:\/root:/:\/home\/private:/g' /etc/passwd

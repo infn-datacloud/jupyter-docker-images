@@ -2,6 +2,8 @@ name: Build images
 
 on:
   push:
+    branches:
+      - "**"
     paths-ignore:
       - "**.md"
   schedule:
@@ -21,8 +23,6 @@ env:
   # Keep in step with TAG_NAME in the Jenkinsfile.
   TAG: "2.3.1"
   AI_INFN_TAG: ai1.5
-  # Push from the default branch, the weekly run and manual runs; other branches only build.
-  PUSH: ${{ github.event_name != 'push' || github.ref_name == github.event.repository.default_branch }}
 
 jobs:
   jhub:
@@ -30,47 +30,57 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # master: TAG; other branches: TAG-<branch>.
+      - name: Image tag
+        run: |
+          tag="$TAG"
+          if [ "$GITHUB_REF_NAME" != master ]; then
+            tag="$TAG-$(printf '%s' "$GITHUB_REF_NAME" | tr -c 'A-Za-z0-9_.-' '-')"
+          fi
+          echo "IMAGE_TAG=$tag" >> "$GITHUB_ENV"
+
       - name: Log in to Harbor
-        if: env.PUSH == 'true'
         uses: docker/login-action@v4
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ secrets.HARBOR_USERNAME }}
           password: ${{ secrets.HARBOR_PASSWORD }}
 
-      - name: Build jhub-singlenode
-        run: docker build --pull -t "$REGISTRY/$REPO/jhub-singlenode:$TAG" docker/singlenode/jhub
-
-      - name: Push jhub-singlenode
-        if: env.PUSH == 'true'
-        run: docker push "$REGISTRY/$REPO/jhub-singlenode:$TAG"
+      - name: Build and push jhub-singlenode
+        run: |
+          docker build --pull -t "$REGISTRY/$REPO/jhub-singlenode:$IMAGE_TAG" docker/singlenode/jhub
+          docker push "$REGISTRY/$REPO/jhub-singlenode:$IMAGE_TAG"
 
   jlab:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
+      # master: TAG; other branches: TAG-<branch>.
+      - name: Image tag
+        run: |
+          tag="$TAG"
+          if [ "$GITHUB_REF_NAME" != master ]; then
+            tag="$TAG-$(printf '%s' "$GITHUB_REF_NAME" | tr -c 'A-Za-z0-9_.-' '-')"
+          fi
+          echo "IMAGE_TAG=$tag" >> "$GITHUB_ENV"
+
       - name: Log in to Harbor
-        if: env.PUSH == 'true'
         uses: docker/login-action@v4
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ secrets.HARBOR_USERNAME }}
           password: ${{ secrets.HARBOR_PASSWORD }}
 
-      - name: Build jlab-base
-        run: docker build --pull -t "$REGISTRY/$REPO/jlab-base:$TAG" docker/singlenode/jlab-base
-
-      - name: Push jlab-base
-        if: env.PUSH == 'true'
-        run: docker push "$REGISTRY/$REPO/jlab-base:$TAG"
+      # Pushed before jlab-ai-infn is built: a failure there does not block it.
+      - name: Build and push jlab-base
+        run: |
+          docker build --pull -t "$REGISTRY/$REPO/jlab-base:$IMAGE_TAG" docker/singlenode/jlab-base
+          docker push "$REGISTRY/$REPO/jlab-base:$IMAGE_TAG"
 
       # No --pull: the base is the jlab-base image just built.
-      - name: Build jlab-ai-infn
+      - name: Build and push jlab-ai-infn
         run: |
-          docker build --build-arg BASE_IMAGE="$REGISTRY/$REPO/jlab-base:$TAG" \
-            -t "$REGISTRY/$REPO/jlab-ai-infn:$TAG-$AI_INFN_TAG" docker/ai_infn/jlab
-
-      - name: Push jlab-ai-infn
-        if: env.PUSH == 'true'
-        run: docker push "$REGISTRY/$REPO/jlab-ai-infn:$TAG-$AI_INFN_TAG"
+          docker build --build-arg BASE_IMAGE="$REGISTRY/$REPO/jlab-base:$IMAGE_TAG" \
+            -t "$REGISTRY/$REPO/jlab-ai-infn:$IMAGE_TAG-$AI_INFN_TAG" docker/ai_infn/jlab
+          docker push "$REGISTRY/$REPO/jlab-ai-infn:$IMAGE_TAG-$AI_INFN_TAG"
