@@ -1,75 +1,147 @@
-# Image name: harbor.cloud.infn.it/datacloud-templates/jlab-base:2.1.2
-
-ARG BASE_IMAGE="quay.io/jupyter/minimal-notebook:ubuntu-24.04" 
+# =============================================================================
+# snj-jlab-base  —  single-user JupyterLab image based on Debian 13 (Trixie)
+#
+# Replaces quay.io/jupyter/minimal-notebook:ubuntu-22.04 (Ubuntu-based), for
+# which NO Debian 13 tag exists. Strategy: debian:trixie-slim + micromamba to
+# rebuild the conda environment (jupyterlab, ipykernel, extensions).
+#
+# Launcher tiles: guides.cloud.infn.it and Grafana (/grafana).
+# =============================================================================
+ARG BASE_IMAGE="debian:trixie-slim"
 FROM ${BASE_IMAGE}
 
-USER root
-SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+LABEL org.opencontainers.image.title="jlab-base" \
+      org.opencontainers.image.description="Single-user JupyterLab base (Debian 13, micromamba)" \
+      org.opencontainers.image.vendor="INFN-DataCloud"
 
-# Basic O.S. packages
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    SHELL=/bin/bash \
+    MAMBA_ROOT_PREFIX=/opt/conda \
+    CONDA_DIR=/opt/conda \
+    PATH=/opt/conda/bin:$PATH \
+    NB_USER=jovyan \
+    NB_UID=1000 \
+    NB_GID=1000 \
+    HOME=/home/jovyan \
+    JUPYTERLAB_WORKSPACE=/jupyterlab-workspace
+
+# --- System packages ----------------------------------------------------------
+# fuse3    : on Debian 13 the real package is fuse3 (fuse is transitional)
+# the -dev : needed to build some Python extensions
 RUN DEBIAN_FRONTEND=noninteractive apt-get update && \
-    DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends && \
+    DEBIAN_FRONTEND=noninteractive apt-get full-upgrade -y && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        build-essential \
-        curl \
-        fuse \
-        git \
-        graphviz \
-        jq \
-        less \
-        #libargon2-0-dev \
-        libcairo2-dev \
-        libczmq-dev \
-        libffi-dev \
-        libjpeg-dev \
-        libpixman-1-dev \
-        nano \
-        openssh-client \
-        pandoc \
-        rsync \
-        screen \
-        snakemake \
-        software-properties-common \
-        texlive-base \
-        texlive-fonts-recommended \
-        texlive-xetex \
-        tini \
-        vim \
-        wget && \
-        apt-get clean && rm -rf /var/lib/apt/lists/*
+      build-essential \
+      bzip2 \
+      ca-certificates \
+      curl \
+      fuse3 \
+      git \
+      graphviz \
+      jq \
+      less \
+      libcairo2-dev \
+      libczmq-dev \
+      libffi-dev \
+      libjpeg-dev \
+      libpixman-1-dev \
+      nano \
+      oidc-agent \
+      openssh-client \
+      pandoc \
+      rclone \
+      rsync \
+      screen \
+      snakemake \
+      texlive-base \
+      texlive-fonts-recommended \
+      texlive-xetex \
+      tini \
+      vim \
+      wget && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
 
-# Install Jupyterlab componentes
+# --- Non-root user jovyan (docker-stacks convention) --------------------------
+RUN groupadd -g ${NB_GID} ${NB_USER} \
+    && useradd -m -s /bin/bash -N -u ${NB_UID} -g ${NB_GID} ${NB_USER} \
+    && mkdir -p /opt/conda /jupyterlab-workspace \
+    && chown -R ${NB_UID}:${NB_GID} /opt/conda /home/jovyan /jupyterlab-workspace
+
+# --- micromamba ---------------------------------------------------------------
+RUN curl -Ls https://micro.mamba.pm/api/micromamba/linux-64/latest \
+      | tar -xvj -C /usr/local/bin --strip-components=1 bin/micromamba \
+    && chmod +x /usr/local/bin/micromamba
+
+# Minimum versions: CVE fixes (Trivy, 2026-12-22).
+RUN micromamba install -y -p /opt/conda -c conda-forge \
+      boto3=1.35.99 \
+      python=3.14 \
+      "jupyterlab>=4.6.4,<4.7" \
+      jupyterhub-singleuser=5.6.0 \
+      ipykernel=7.3.0 \
+      ipywidgets=8.1.8 \
+      "nbconvert>=7.17.2,<7.18" \
+      nbformat=5.10.4 \
+      nbclient=0.11.0 \
+      "notebook>=7.6.3,<7.7" \
+    && micromamba clean -a -y \
+    && rm -rf /opt/conda/pkgs
+
+# --- Estensioni JupyterLab / server-proxy -------------------------------------
 RUN python3 -m pip install --no-cache-dir \
-        dask-labextension \
-        h5py \
-        ipywidgets  \
-        jupyter-resource-usage  \
-        jupyter_telemetry  \
-        jupyterlab-git  \
-        jupyterlab-logout \
-        jupyterlab-nvdashboard \
-        jupyterlab-theme-toggler \
-        jupyterlab-topbar-text \
-        jupyterlab-widgets \
-        matplotlib \
-        nbclassic \
-        nbclient \
-        nbconvert \
-        nbdime \
-        nbformat \
-        numpy \
-        pandas \
-        tornado 
+      boto3==1.35.99 \
+      numpy \
+      pandas \
+      matplotlib \
+      h5py \
+      nbdime==4.0.4 \
+      dask-labextension \
+      jupyterlab-git  \
+      jupyterlab-nvdashboard \
+      jupyterlab-theme-toggler \
+      jupyterlab-widgets \
+      jupyter-resource-usage \
+      jupyter-server-proxy==4.5.0 \
+      jupyter-app-launcher==0.3.2
 
-# Install vscode
-# Old: https://code-server.dev/install.sh
-RUN curl -fsSL https://raw.githubusercontent.com/cdr/code-server/main/install.sh | sh
-RUN python3 -m pip install \ 
-        git+https://github.com/infn-datacloud/jupyter_codeserver_proxy.git \
-        jupyter-resource-usage \
-        jupyter-server-proxy 
 
-ENV CVMFS_PARENT_DIR=/jupyter-workspace
-ENV PATH=/jupyter-workspace/cvmfs/datacloud.infn.it/sw/sts-wire/linux/2.1.5/bin:$PATH
+# --- VS Code ------------------------------------
+RUN curl -fsSL https://code-server.dev/install.sh | sh
+RUN python3 -m pip install --no-cache-dir \
+      "git+https://github.com/infn-datacloud/jupyter_codeserver_proxy.git@c6b2d6f16774bbde18a52160cee11ec569436e64"
+
+COPY spawn.sh ${JUPYTERLAB_WORKSPACE}/.init/spawn.sh
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+
+# Copy Rclone files
+COPY rclone-aws.config ${JUPYTERLAB_WORKSPACE}/.init/rclone-aws.config
+COPY rclone-cmd.sh ${JUPYTERLAB_WORKSPACE}/.init/rclone-cmd.sh
+COPY rclone-sts.py ${JUPYTERLAB_WORKSPACE}/.init/rclone-sts.py
+COPY rclone-sts.sh ${JUPYTERLAB_WORKSPACE}/.init/rclone-sts.sh
+COPY rclone-token.sh ${JUPYTERLAB_WORKSPACE}/.init/rclone-token.sh
+COPY rclone.config ${JUPYTERLAB_WORKSPACE}/.init/rclone.config
+
+RUN chmod +x /usr/local/bin/entrypoint.sh && \
+    chmod +x /jupyterlab-workspace/.init/*.sh && \
+    chmod +x /jupyterlab-workspace/.init/*.py 
+
+# --- Config Launcher ----------------------------------------------------------
+COPY grafana.svg /opt/conda/share/grafana.svg
+COPY infn.svg /opt/conda/share/infn.svg
+COPY jp_app_launcher.yaml /opt/conda/share/jupyter/jupyter_app_launcher/jp_app_launcher.yaml
+
+# --- Workspace and permissions -----------------------------------------------------
+WORKDIR ${JUPYTERLAB_WORKSPACE}
+# RUN chown -R ${NB_UID}:${NB_GID} /jupyterlab-workspace 
+# RUN chown -R ${NB_UID}:${NB_GID} /jupyterlab-workspace /etc/jupyter
+
+# USER ${NB_UID}
 USER root
-WORKDIR /jupyter-workspace
+
+EXPOSE 8888
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+CMD ["jupyterhub-singleuser", "--ip=0.0.0.0", "--port=8888", "--allow-root"]
+
