@@ -39,6 +39,9 @@ jobs:
           fi
           echo "IMAGE_TAG=$tag" >> "$GITHUB_ENV"
 
+      - name: Set the MTU towards Harbor
+        run: .github/scripts/harbor-mtu.sh "$REGISTRY"
+
       - name: Log in to Harbor
         uses: docker/login-action@v4
         with:
@@ -64,6 +67,9 @@ jobs:
             tag="$TAG-$(printf '%s' "$GITHUB_REF_NAME" | tr -c 'A-Za-z0-9_.-' '-')"
           fi
           echo "IMAGE_TAG=$tag" >> "$GITHUB_ENV"
+
+      - name: Set the MTU towards Harbor
+        run: .github/scripts/harbor-mtu.sh "$REGISTRY"
 
       - name: Log in to Harbor
         uses: docker/login-action@v4
